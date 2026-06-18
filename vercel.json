@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/elevenlabs", "destination": "/api/elevenlabs.js" }
+  ]
+}
