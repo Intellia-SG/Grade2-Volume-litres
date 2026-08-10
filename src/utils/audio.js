@@ -23,11 +23,28 @@ export function speak(text, enabled = true) {
     playId++;
     isSpeaking = true;
 
-    const url = getAudioUrl(text);
+    // Strip HTML tags for text-to-speech reading
+    const cleanText = text.replace(/<[^>]*>/g, '');
+
+    const url = getAudioUrl(cleanText) || getAudioUrl(text);
     if (!url) {
-      // Audio file not found — skip silently
-      isSpeaking = false;
-      resolve();
+      if ('speechSynthesis' in window && enabled) {
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          utterance.rate = 0.95;
+          utterance.pitch = 1.05;
+          utterance.onend = () => { isSpeaking = false; resolve(); };
+          utterance.onerror = () => { isSpeaking = false; resolve(); };
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {
+          isSpeaking = false;
+          resolve();
+        }
+      } else {
+        isSpeaking = false;
+        resolve();
+      }
       return;
     }
 
@@ -40,7 +57,20 @@ export function speak(text, enabled = true) {
     currentAudio.onended = () => { isSpeaking = false; resolve(); };
     currentAudio.onerror = () => { isSpeaking = false; resolve(); };
 
-    currentAudio.play().catch(() => { isSpeaking = false; resolve(); });
+    currentAudio.play().catch(() => {
+      // Fallback to speech synthesis if audio play fails
+      if ('speechSynthesis' in window && enabled) {
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.rate = 0.95;
+        utterance.pitch = 1.05;
+        utterance.onend = () => { isSpeaking = false; resolve(); };
+        utterance.onerror = () => { isSpeaking = false; resolve(); };
+        window.speechSynthesis.speak(utterance);
+      } else {
+        isSpeaking = false;
+        resolve();
+      }
+    });
   });
 }
 
@@ -102,6 +132,9 @@ export function narrate(segments, enabled = true) {
 export function stopNarration() {
   playId++;
   currentQueue = null;
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
   if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; currentAudio = null; }
   isSpeaking = false;
 }
