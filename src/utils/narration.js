@@ -48,7 +48,7 @@ export function storyNarration(slideIndex) {
 // ── Simulate ───────────────────────────────────────
 export function sim1Narration(goal) {
   return [
-    instruct(`Pour water into the container one litre at a time. Your target is ${goal} litres.`),
+    instruct("Pour water into the container one litre at a time. Your target is shown on the right."),
     ask("Can you fill it to exactly the right level? Press the pour button to try!"),
   ];
 }

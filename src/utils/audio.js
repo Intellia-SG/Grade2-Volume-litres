@@ -1,52 +1,42 @@
-// ─── Offline Audio Engine — Aqua Quest ──────────────────────────────
-// All narration is served from pre-generated MP3 files in public/assets/audio/.
-// To add new lines: update narration.js then run `npm run generate-audio`.
-// No live API calls are made at runtime.
+// ─── Offline Studio Audio Engine — Aqua Quest ────────────────────────
+// All voice narration is served EXCLUSIVELY from high-quality pre-generated
+// studio MP3 files in public/assets/audio/.
+// No robotic browser default/TTS voice (speechSynthesis) is used.
+
+import { audioMap } from './audioMap.js';
 
 let currentQueue = null;
 let isSpeaking   = false;
 let currentAudio = null;
 let playId       = 0;
 
-import { audioMap } from './audioMap.js';
-
 // ── Resolve a local MP3 path for a given text ────────────────────────────────
 function getAudioUrl(text) {
-  return audioMap[text] || null;
+  if (!text) return null;
+  const trimmed = text.trim();
+  const noHtml  = trimmed.replace(/<[^>]*>/g, '').trim();
+  return audioMap[trimmed] || audioMap[noHtml] || null;
 }
 
-// ── Play a single narration segment ─────────────────────────────────────────
+// ── Play a single pre-recorded narration segment ────────────────────────────
 export function speak(text, enabled = true) {
   return new Promise(resolve => {
-    if (!enabled || !text?.trim()) { resolve(); return; }
+    if (!enabled || !text?.trim()) {
+      resolve();
+      return;
+    }
+
+    const url = getAudioUrl(text);
+
+    // If there is no pre-recorded studio audio file, do NOT use default browser voice
+    if (!url) {
+      isSpeaking = false;
+      resolve();
+      return;
+    }
 
     playId++;
     isSpeaking = true;
-
-    // Strip HTML tags for text-to-speech reading
-    const cleanText = text.replace(/<[^>]*>/g, '');
-
-    const url = getAudioUrl(cleanText) || getAudioUrl(text);
-    if (!url) {
-      if ('speechSynthesis' in window && enabled) {
-        try {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(cleanText);
-          utterance.rate = 0.95;
-          utterance.pitch = 1.05;
-          utterance.onend = () => { isSpeaking = false; resolve(); };
-          utterance.onerror = () => { isSpeaking = false; resolve(); };
-          window.speechSynthesis.speak(utterance);
-        } catch (e) {
-          isSpeaking = false;
-          resolve();
-        }
-      } else {
-        isSpeaking = false;
-        resolve();
-      }
-      return;
-    }
 
     if (currentAudio) {
       currentAudio.pause();
@@ -54,28 +44,24 @@ export function speak(text, enabled = true) {
     }
 
     currentAudio = new Audio(url);
-    currentAudio.onended = () => { isSpeaking = false; resolve(); };
-    currentAudio.onerror = () => { isSpeaking = false; resolve(); };
+    currentAudio.onended = () => {
+      isSpeaking = false;
+      resolve();
+    };
+    currentAudio.onerror = () => {
+      isSpeaking = false;
+      resolve();
+    };
 
     currentAudio.play().catch(() => {
-      // Fallback to speech synthesis if audio play fails
-      if ('speechSynthesis' in window && enabled) {
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        utterance.rate = 0.95;
-        utterance.pitch = 1.05;
-        utterance.onend = () => { isSpeaking = false; resolve(); };
-        utterance.onerror = () => { isSpeaking = false; resolve(); };
-        window.speechSynthesis.speak(utterance);
-      } else {
-        isSpeaking = false;
-        resolve();
-      }
+      // Gracefully finish without falling back to any default browser voice
+      isSpeaking = false;
+      resolve();
     });
   });
 }
 
 // ─── Narration Segment Helpers ───────────────────────────────────────────────
-// Segments use { t: text, s: style, p: pause } to match inline usage in App.jsx
 function seg(text, style = 'statement', pause = 0) {
   return { t: text, s: style, p: pause };
 }
@@ -101,7 +87,13 @@ export function narrate(segments, enabled = true) {
   const cancel = () => {
     cancelled = true;
     if (currentQueue === queueId) {
-      if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; }
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) { /* silent */ }
+      }
       isSpeaking   = false;
       currentQueue = null;
     }
@@ -132,10 +124,14 @@ export function narrate(segments, enabled = true) {
 export function stopNarration() {
   playId++;
   currentQueue = null;
-  if ('speechSynthesis' in window) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) { /* silent */ }
   }
-  if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; currentAudio = null; }
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+    currentAudio = null;
+  }
   isSpeaking = false;
 }
 

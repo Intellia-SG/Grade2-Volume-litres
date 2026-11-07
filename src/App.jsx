@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { narrate, stopNarration, sounds } from './utils/audio.js';
+import { speak, narrate, stopNarration, sounds } from './utils/audio.js';
 import {
   introNarration, wonderNarration, wonderDiscoverNarration,
   storyNarration, sim1Narration, sim2Narration, sim3Narration,
@@ -698,11 +698,11 @@ function PlayPhase({onDone,audio}){
       const positiveMsgs = ["Excellent job Wei Ming! 💧", "Fantastic Work! 🌊", "Spot on! 🌟", "Water Guardian answer! 🏆"];
       const chosenMsg = pick(positiveMsgs);
       setFb({type:'ok',msg:chosenMsg,sub:ns>=3?`🔥 ${ns} in a row!`:'Keep going!'});
-      if(audio)speak(chosenMsg, true);
+      if(audio)speak("Fantastic! That is exactly right! Well done, Water Guardian!", true);
     }else{
       setStreak(0);setLives(l=>l-1);sounds.wrong();
       setFb({type:'err',msg:'Not quite…',sub:`The correct answer was: ${q.ans}`});
-      if(audio)speak(`Not quite! The correct answer was ${q.ans}`, true);
+      if(audio)speak("Not quite — look carefully and try again. You can do it!", true);
     }
     setTimeout(advance,1900);
   },[answered,q,streak,audio,advance]);
@@ -879,14 +879,13 @@ function ReflectPhase({stats,onRestart,onHome,audio}){
   useEffect(()=>{
     if(step===0&&audio){
       stopNarration();
-      const rq=REFLECT[ti];
-      const cleanQ = rq.q.replace(/<[^>]*>/g, '');
-      speak(`Reflection Question: ${cleanQ}`, true);
+      speak("Teach the mascot what you know about volume in litres!", true);
     }
     if(step===2){
       setConf(Array.from({length:36},(_,i)=>({id:i,x:Math.random()*100,delay:Math.random()*2,
         c:['#ffc107','#00d4ff','#00c896','#ff6b6b','#7c4dff'][i%5],sz:4+Math.random()*8,dur:2+Math.random()*3})));
-      if(audio)speak(`Congratulations Wei Ming! Module Complete with ${pct} percent accuracy!`, true);
+      const certLines = certificateNarration(pct);
+      if(audio && certLines[0]?.t) speak(certLines[0].t, true);
     }
     return()=>stopNarration();
   },[step,ti,audio,pct]);
@@ -895,10 +894,10 @@ function ReflectPhase({stats,onRestart,onHome,audio}){
     if(tAns)return;setTAns(true);stopNarration();
     if(opt.ok){
       setTOk(c=>c+1);sounds.correct();
-      if(audio)speak("Spot on Wei Ming! Great understanding of litres!", true);
+      if(audio)speak("Yes! You are a true teacher! Marina is impressed!", true);
     } else {
       sounds.wrong();
-      if(audio)speak("Good try Wei Ming! Check the formula and try again next time.", true);
+      if(audio)speak("Almost! The correct answer is shown. Keep going — you are doing great!", true);
     }
     setTimeout(()=>{setTAns(false);setShowHintModal(false);if(ti+1<REFLECT.length)setTi(i=>i+1);else setStep(1);},1600);
   };
