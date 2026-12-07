@@ -93,9 +93,9 @@ const STORY=[
   {title:"Ready for Action!",txt:"Now <strong>Wei Ming</strong> knows all about volume in litres! You can measure, compare, add, and subtract volumes. Time to practise your skills. Help Captain Marina restore the waters of Aquaria by completing the 20 challenges ahead!",hl:'"Water Guardian — your mission begins!"',mascot:"You are ready! 🚀",ic:"🚀"},
 ];
 const WONDER=[
-  {q:"A fish tank holds 50 litres. A cup holds less than 1 litre. Which needs more water to fill up?",sub:"<strong>Volume</strong> tells us how much liquid fits inside a container!",em:"🐠"},
-  {q:"<strong>Wei Ming</strong> pours 3 litres into a 5-litre jug. How much space is left in the jug?",sub:"We can add and subtract <strong>volumes</strong> just like regular numbers!",em:"🫙"},
-  {q:"A bath holds about 150 litres. A glass holds about a quarter litre. Which holds much MORE water?",sub:"Some containers are enormous, others tiny — <strong>volume</strong> helps us compare!",em:"🛁"},
+  {q:"<strong>Volume</strong> is the amount of liquid that fills a container.",sub:"When a jug is full, it holds its maximum volume. When it is empty, it holds nothing at all.",em:"🐠"},
+  {q:"We measure volume in <strong>litres</strong>, written as the letter L.",sub:"One litre is about the same as a standard water bottle. That is our benchmark!",em:"🫙"},
+  {q:"We can compare volumes using <strong>more than</strong>, <strong>less than</strong>, or <strong>equal to</strong>.",sub:"If Container A holds 6 litres and Container B holds 4 litres, then A holds more than B. We write this as 6L is greater than 4L.",em:"🛁"},
 ];
 const REFLECT=[
   {q:"A bucket holds 8 litres and already has 5 litres in it. How much MORE can it hold?",opts:[{t:"3 litres — subtract 5 from 8",ok:true},{t:"13 litres — add 8 and 5",ok:false},{t:"5 litres — the amount already in it",ok:false}],hint:"Subtract the current water (5L) from total capacity (8L)!"},
@@ -1060,8 +1060,8 @@ export default function App(){
                 </div>
               );
             })}
+            <button className="audio-toggle-btn audio-toggle-inline" onClick={toggleAudio} title={audio ? 'Mute audio' : 'Unmute audio'}>{audio?'🔊':'🔇'}</button>
           </div>
-          <button className="audio-toggle-btn" onClick={toggleAudio}>{audio?'🔊':'🔇'}</button>
         </div>
       )}
       <div className={`page-body ${phase==='intro'?'intro-phase-body':''}`}>
